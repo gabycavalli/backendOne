@@ -1,0 +1,36 @@
+[
+  {
+    "id": 1,
+    "products": []
+  },
+  {
+    "id": 2,
+    "products": [
+      {
+        "product": 19,
+        "quantity": 2
+      },
+      {
+        "product": 1,
+        "quantity": 5
+      }
+    ]
+  },
+  {
+    "id": "1049700f-b689-4618-97d2-126f5c13a59b",
+    "products": [
+      {
+        "product": "41a62dba-8991-4a85-ac3d-4fd84c437149",
+        "quantity": 1
+      }
+    ]
+  },
+  {
+    "id": "e0b43343-e7d9-444b-a7d3-cf21f3dec919",
+    "products": []
+  },
+  {
+    "id": "725ac676-c3ac-4b87-9647-ce8fada62688",
+    "products": []
+  }
+]
