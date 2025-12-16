@@ -16,5 +16,15 @@
     "code": "1221FR5",
     "price": 660,
     "thumbnail": ""
+  },
+  {
+    "id": "a22fc278-9688-456d-ab42-459bc730b176",
+    "title": "Microfono",
+    "description": "Microfono",
+    "code": "7895",
+    "price": 350000,
+    "stock": 52,
+    "category": "PC",
+    "thumbnail": ""
   }
 ]

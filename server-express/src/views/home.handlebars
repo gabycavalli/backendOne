@@ -1,0 +1,23 @@
+<h1>{{title}}</h1>
+<p>Lista de productos disponibles en el sistema</p>
+
+<div class="product-grid">
+  {{#if products.length}}
+    {{#each products}}
+      <div class="product-card">
+        <h3>{{this.title}}</h3>
+        <p><strong>Descripción:</strong> {{this.description}}</p>
+        <p><strong>Código:</strong> {{this.code}}</p>
+        <p class="price">${{this.price}}</p>
+        <p class="stock">Stock: {{this.stock}} unidades</p>
+        {{#if this.category}}
+          <p><strong>Categoría:</strong> {{this.category}}</p>
+        {{/if}}
+      </div>
+    {{/each}}
+  {{else}}
+    <div class="empty-message">
+      <p>No hay productos disponibles</p>
+    </div>
+  {{/if}}
+</div>

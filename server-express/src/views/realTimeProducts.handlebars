@@ -1,0 +1,101 @@
+<h1>{{title}}</h1>
+<p>Gestión de productos en tiempo real con WebSockets</p>
+
+<h2>Agregar Nuevo Producto</h2>
+<form id="productForm">
+  <div class="form-group">
+    <label for="title">Título:</label>
+    <input type="text" id="title" name="title" required>
+  </div>
+  
+  <div class="form-group">
+    <label for="description">Descripción:</label>
+    <textarea id="description" name="description" rows="3" required></textarea>
+  </div>
+  
+  <div class="form-group">
+    <label for="code">Código:</label>
+    <input type="text" id="code" name="code" required>
+  </div>
+  
+  <div class="form-group">
+    <label for="price">Precio:</label>
+    <input type="number" id="price" name="price" min="0" step="0.01" required>
+  </div>
+  
+  <div class="form-group">
+    <label for="stock">Stock:</label>
+    <input type="number" id="stock" name="stock" min="0" required>
+  </div>
+  
+  <div class="form-group">
+    <label for="category">Categoría:</label>
+    <input type="text" id="category" name="category" required>
+  </div>
+  
+  <button type="submit">Agregar Producto</button>
+</form>
+
+<h2>Lista de Productos</h2>
+<div id="productList" class="product-grid">
+  <!-- Los productos se cargarán dinámicamente aquí -->
+</div>
+
+<script>
+  const socket = io();
+
+  // Escuchar la lista actualizada de productos
+  socket.on('updateProducts', (products) => {
+    const productList = document.getElementById('productList');
+    
+    if (products.length === 0) {
+      productList.innerHTML = '<div class="empty-message"><p>No hay productos disponibles</p></div>';
+      return;
+    }
+    
+    productList.innerHTML = products.map(product => `
+      <div class="product-card">
+        <h3>${product.title}</h3>
+        <p><strong>Descripción:</strong> ${product.description}</p>
+        <p><strong>Código:</strong> ${product.code}</p>
+        <p class="price">$${product.price}</p>
+        <p class="stock">Stock: ${product.stock} unidades</p>
+        ${product.category ? `<p><strong>Categoría:</strong> ${product.category}</p>` : ''}
+        <button onclick="deleteProduct('${product.id}')">Eliminar</button>
+      </div>
+    `).join('');
+  });
+
+  // Manejar el formulario de agregar producto
+  document.getElementById('productForm').addEventListener('submit', (e) => {
+    e.preventDefault();
+    
+    const formData = {
+      title: document.getElementById('title').value,
+      description: document.getElementById('description').value,
+      code: document.getElementById('code').value,
+      price: parseFloat(document.getElementById('price').value),
+      stock: parseInt(document.getElementById('stock').value),
+      category: document.getElementById('category').value,
+      thumbnail: ''
+    };
+    
+    // Emitir evento para crear producto
+    socket.emit('createProduct', formData);
+    
+    // Limpiar formulario
+    e.target.reset();
+  });
+
+  // Función para eliminar producto
+  function deleteProduct(productId) {
+    if (confirm('¿Estás seguro de que deseas eliminar este producto?')) {
+      socket.emit('deleteProduct', productId);
+    }
+  }
+
+  // Solicitar la lista de productos al conectarse
+  socket.on('connect', () => {
+    console.log('Conectado al servidor WebSocket');
+  });
+</script>
