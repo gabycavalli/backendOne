@@ -2,75 +2,157 @@ import { Router } from "express";
 import ProductManager from "../productManager.js";
 
 const router = Router();
-const productManager = new ProductManager("./server-express/src/products.json");
+const productManager = new ProductManager();
 
+// GET / - Obtener productos con paginación, filtros y ordenamiento
 router.get("/", async (req, res) => {
   try {
-    const limit = req.query.limit;
-    const products = await productManager.getProducts();
+    const { limit = 10, page = 1, sort, query } = req.query;
 
-    if (limit) {
-      return res.status(200).json({ status: "success", payload: products.slice(0, limit) });
+    // Parsear el query para filtros
+    const filters = {};
+    if (query) {
+      // Formato esperado: "category:electronics" o "status:true"
+      const [key, value] = query.split(':');
+      if (key && value) {
+        if (key === 'status') {
+          filters[key] = value === 'true';
+        } else {
+          filters[key] = value;
+        }
+      }
     }
 
-    res.status(200).json({ status: "success", payload: products });
+    // Opciones de consulta
+    const options = {
+      limit: parseInt(limit),
+      page: parseInt(page),
+      sort,
+      query: filters
+    };
+
+    const result = await productManager.getProducts(options);
+
+    // Construir links de paginación
+    const baseUrl = `${req.protocol}://${req.get('host')}${req.baseUrl}`;
+    const queryParams = new URLSearchParams();
+    
+    if (limit) queryParams.set('limit', limit);
+    if (sort) queryParams.set('sort', sort);
+    if (query) queryParams.set('query', query);
+
+    const prevLink = result.hasPrevPage 
+      ? `${baseUrl}?${queryParams.toString()}&page=${result.prevPage}`
+      : null;
+    
+    const nextLink = result.hasNextPage
+      ? `${baseUrl}?${queryParams.toString()}&page=${result.nextPage}`
+      : null;
+
+    // Respuesta formateada según especificaciones
+    res.status(200).json({
+      status: "success",
+      payload: result.docs,
+      totalPages: result.totalPages,
+      prevPage: result.prevPage,
+      nextPage: result.nextPage,
+      page: result.page,
+      hasPrevPage: result.hasPrevPage,
+      hasNextPage: result.hasNextPage,
+      prevLink,
+      nextLink
+    });
   } catch (error) {
-    res.status(500).json({ status: "error", message: error.message });
+    res.status(500).json({ 
+      status: "error", 
+      message: error.message 
+    });
   }
 });
 
+// GET /:pid - Obtener un producto por ID
 router.get("/:pid", async (req, res) => {
   try {
-    const pid = req.params.pid;
-    const products = await productManager.getProducts();
-    const product = products.find(p => p.id === pid);
+    const { pid } = req.params;
+    const product = await productManager.getProductById(pid);
 
-    if (!product) return res.status(404).json({ status: "error", message: "Producto no encontrado" });
-
-    res.status(200).json({ status: "success", payload: product });
+    res.status(200).json({ 
+      status: "success", 
+      payload: product 
+    });
   } catch (error) {
-    res.status(500).json({ status: "error", message: error.message });
+    res.status(404).json({ 
+      status: "error", 
+      message: error.message 
+    });
   }
 });
 
+// POST / - Crear un nuevo producto
 router.post("/", async (req, res) => {
   try {
     const newProduct = req.body;
 
     // Validaciones básicas
-    if (!newProduct.title || !newProduct.description || !newProduct.code || !newProduct.price || !newProduct.stock || !newProduct.category) {
-      return res.status(400).json({ status: "error", message: "Todos los campos son obligatorios excepto thumbnails" });
+    const requiredFields = ['title', 'description', 'code', 'price', 'stock', 'category'];
+    const missingFields = requiredFields.filter(field => !newProduct[field]);
+    
+    if (missingFields.length > 0) {
+      return res.status(400).json({ 
+        status: "error", 
+        message: `Campos obligatorios faltantes: ${missingFields.join(', ')}` 
+      });
     }
 
-    const addedProduct = await productManager.addProduct(newProduct);
-    res.status(201).json({ status: "success", payload: addedProduct });
+    const product = await productManager.addProduct(newProduct);
+    res.status(201).json({ 
+      status: "success", 
+      payload: product 
+    });
   } catch (error) {
-    res.status(500).json({ status: "error", message: error.message });
+    res.status(500).json({ 
+      status: "error", 
+      message: error.message 
+    });
   }
 });
 
+// PUT /:pid - Actualizar un producto
 router.put("/:pid", async (req, res) => {
   try {
-    const pid = req.params.pid;
+    const { pid } = req.params;
     const updates = req.body;
 
-    // Asegurar que no se actualice el ID
-    delete updates.id;
-
-    const updatedProducts = await productManager.setProductById(pid, updates);
-    res.status(200).json({ status: "success", message: "Producto actualizado", payload: updatedProducts });
+    const product = await productManager.setProductById(pid, updates);
+    res.status(200).json({ 
+      status: "success", 
+      message: "Producto actualizado", 
+      payload: product 
+    });
   } catch (error) {
-    res.status(500).json({ status: "error", message: error.message });
+    res.status(500).json({ 
+      status: "error", 
+      message: error.message 
+    });
   }
 });
 
+// DELETE /:pid - Eliminar un producto
 router.delete("/:pid", async (req, res) => {
   try {
-    const pid = req.params.pid;
-    const remainingProducts = await productManager.deleteProductById(pid);
-    res.status(200).json({ status: "success", message: "Producto eliminado", payload: remainingProducts });
+    const { pid } = req.params;
+    const product = await productManager.deleteProductById(pid);
+    
+    res.status(200).json({ 
+      status: "success", 
+      message: "Producto eliminado", 
+      payload: product 
+    });
   } catch (error) {
-    res.status(500).json({ status: "error", message: error.message });
+    res.status(500).json({ 
+      status: "error", 
+      message: error.message 
+    });
   }
 });
 

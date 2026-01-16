@@ -1,76 +1,154 @@
-import fs from "fs/promises";
-import crypto from "crypto";
+import Product from './models/product.model.js';
 
 class ProductManager {
-
-  constructor(pathFile) {
-    this.pathFile = pathFile
-  }
-
-  generateNewId() {
-    return crypto.randomUUID();
-  }
-
-  async addProduct(newProduct) {
+  /**
+   * Obtiene productos con paginación, filtrado y ordenamiento
+   * @param {Object} options - Opciones de consulta
+   * @param {Number} options.limit - Productos por página (default: 10)
+   * @param {Number} options.page - Número de página (default: 1)
+   * @param {String} options.sort - Ordenamiento por precio: 'asc' o 'desc'
+   * @param {Object} options.query - Filtros de búsqueda
+   * @returns {Object} Resultado paginado con metadata
+   */
+  async getProducts(options = {}) {
     try {
-      //recuperar los productos
-      const fileData = await fs.readFile(this.pathFile, "utf-8");
-      const products = JSON.parse(fileData);
+      const {
+        limit = 10,
+        page = 1,
+        sort,
+        query = {}
+      } = options;
 
-      const newId = this.generateNewId();
-      const product = { id: newId, ...newProduct };
-      products.push(product);
+      // Construir filtros
+      const filter = {};
+      
+      // Si hay query, puede ser para category o status
+      if (query.category) {
+        filter.category = query.category;
+      }
+      if (query.status !== undefined) {
+        filter.status = query.status;
+      }
 
-      //guardamos los productos en el json
-      await fs.writeFile(this.pathFile, JSON.stringify(products, null, 2), "utf-8");
-      return products;
+      // Configurar ordenamiento
+      let sortOption = {};
+      if (sort === 'asc') {
+        sortOption.price = 1;
+      } else if (sort === 'desc') {
+        sortOption.price = -1;
+      }
+
+      // Ejecutar consulta con paginación
+      const skip = (page - 1) * limit;
+      const products = await Product.find(filter)
+        .sort(sortOption)
+        .limit(limit)
+        .skip(skip)
+        .lean();
+
+      // Contar total de documentos
+      const totalDocs = await Product.countDocuments(filter);
+      const totalPages = Math.ceil(totalDocs / limit);
+
+      // Construir respuesta con metadata
+      return {
+        docs: products,
+        totalDocs,
+        limit,
+        totalPages,
+        page,
+        pagingCounter: skip + 1,
+        hasPrevPage: page > 1,
+        hasNextPage: page < totalPages,
+        prevPage: page > 1 ? page - 1 : null,
+        nextPage: page < totalPages ? page + 1 : null
+      };
     } catch (error) {
-      throw new Error("Error al añadir el nuevo producto: " + error.message);
+      throw new Error('Error al obtener productos: ' + error.message);
     }
   }
 
-  async getProducts() {
+  /**
+   * Obtiene un producto por ID
+   */
+  async getProductById(pid) {
     try {
-      //recuperar los productos
-      const fileData = await fs.readFile(this.pathFile, "utf-8");
-      const products = JSON.parse(fileData);
-
-      return products;
+      const product = await Product.findById(pid);
+      if (!product) {
+        throw new Error('Producto no encontrado');
+      }
+      return product;
     } catch (error) {
-      throw new Error("Error al traer los productos: " + error.message);
+      throw new Error('Error al obtener producto: ' + error.message);
     }
   }
 
+  /**
+   * Agrega un nuevo producto
+   */
+  async addProduct(productData) {
+    try {
+      const product = new Product(productData);
+      await product.save();
+      return product;
+    } catch (error) {
+      if (error.code === 11000) {
+        throw new Error('Ya existe un producto con ese código');
+      }
+      throw new Error('Error al agregar producto: ' + error.message);
+    }
+  }
+
+  /**
+   * Actualiza un producto por ID
+   */
   async setProductById(pid, updates) {
     try {
-      //recuperar los productos
-      const products = await this.getProducts();
+      // Evitar actualizar el ID
+      delete updates._id;
+      
+      const product = await Product.findByIdAndUpdate(
+        pid,
+        { $set: updates },
+        { new: true, runValidators: true }
+      );
 
-      const indexProduct = products.findIndex((product) => product.id === pid);
-      if (indexProduct === -1) throw new Error("Producto no encontrado");
+      if (!product) {
+        throw new Error('Producto no encontrado');
+      }
 
-      products[indexProduct] = { ...products[indexProduct], ...updates };
-
-      //guardamos los productos en el json
-      await fs.writeFile(this.pathFile, JSON.stringify(products, null, 2), "utf-8");
-      return products;
+      return product;
     } catch (error) {
-      throw new Error("Error al actualizar un producto: " + error.message);
+      throw new Error('Error al actualizar producto: ' + error.message);
     }
   }
 
+  /**
+   * Elimina un producto por ID
+   */
   async deleteProductById(pid) {
     try {
-      //recuperar los productos
-      const products = await this.getProducts();
+      const product = await Product.findByIdAndDelete(pid);
+      
+      if (!product) {
+        throw new Error('Producto no encontrado');
+      }
 
-      const filteredProducts = products.filter((product) => product.id !== pid);
-
-      //guardamos los productos en el json
-      await fs.writeFile(this.pathFile, JSON.stringify(filteredProducts, null, 2), "utf-8");
-      return filteredProducts;
+      return product;
     } catch (error) {
-      throw new Error("Error al borrar un producto: " + error.message);
+      throw new Error('Error al eliminar producto: ' + error.message);
+    }
+  }
+
+  /**
+   * Obtiene todos los productos sin paginación (para WebSockets)
+   */
+  async getAllProducts() {
+    try {
+      const products = await Product.find().lean();
+      return products;
+    } catch (error) {
+      throw new Error('Error al obtener productos: ' + error.message);
     }
   }
 }

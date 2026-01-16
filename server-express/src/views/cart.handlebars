@@ -1,0 +1,291 @@
+<div class="cart-container">
+  <h1>{{title}}</h1>
+  <p class="cart-id">ID del carrito: {{cartId}}</p>
+
+  {{#if hasProducts}}
+    <div class="cart-products">
+      {{#each products}}
+        <div class="cart-item">
+          <div class="item-info">
+            <h3>{{this.product.title}}</h3>
+            <p class="item-description">{{this.product.description}}</p>
+            <p class="item-category">Categoría: {{this.product.category}}</p>
+          </div>
+          
+          <div class="item-details">
+            <p class="item-price">Precio unitario: ${{this.product.price}}</p>
+            <p class="item-quantity">Cantidad: {{this.quantity}}</p>
+            <p class="item-subtotal">Subtotal: <strong>${{this.subtotal}}</strong></p>
+          </div>
+
+          <div class="item-actions">
+            <button class="btn-remove" onclick="removeProduct('{{../cartId}}', '{{this.product._id}}')">
+              🗑️ Eliminar
+            </button>
+          </div>
+        </div>
+      {{/each}}
+    </div>
+
+    <div class="cart-summary">
+      <div class="total">
+        <h2>Total: ${{total}}</h2>
+      </div>
+      <div class="cart-actions">
+        <button class="btn-clear" onclick="clearCart('{{cartId}}')">
+          Vaciar carrito
+        </button>
+        <button class="btn-checkout">
+          Proceder al pago
+        </button>
+      </div>
+    </div>
+  {{else}}
+    <div class="empty-cart">
+      <p>Tu carrito está vacío</p>
+      <a href="/products" class="btn-shop">Ir a productos</a>
+    </div>
+  {{/if}}
+
+  <a href="/products" class="back-link">← Continuar comprando</a>
+</div>
+
+<script>
+  async function removeProduct(cartId, productId) {
+    if (!confirm('¿Estás seguro de eliminar este producto?')) return;
+
+    try {
+      const response = await fetch(`/api/carts/${cartId}/products/${productId}`, {
+        method: 'DELETE'
+      });
+
+      if (response.ok) {
+        window.location.reload();
+      } else {
+        alert('Error al eliminar producto');
+      }
+    } catch (error) {
+      console.error('Error:', error);
+      alert('Error al eliminar producto');
+    }
+  }
+
+  async function clearCart(cartId) {
+    if (!confirm('¿Estás seguro de vaciar el carrito?')) return;
+
+    try {
+      const response = await fetch(`/api/carts/${cartId}`, {
+        method: 'DELETE'
+      });
+
+      if (response.ok) {
+        window.location.reload();
+      } else {
+        alert('Error al vaciar carrito');
+      }
+    } catch (error) {
+      console.error('Error:', error);
+      alert('Error al vaciar carrito');
+    }
+  }
+</script>
+
+<style>
+  .cart-container {
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 20px;
+  }
+
+  .cart-container h1 {
+    margin-bottom: 10px;
+  }
+
+  .cart-id {
+    color: #666;
+    font-size: 0.9em;
+    margin-bottom: 30px;
+  }
+
+  .cart-products {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    margin-bottom: 30px;
+  }
+
+  .cart-item {
+    display: grid;
+    grid-template-columns: 2fr 1fr auto;
+    gap: 20px;
+    padding: 20px;
+    background: white;
+    border: 1px solid #ddd;
+    border-radius: 8px;
+    align-items: center;
+  }
+
+  .item-info h3 {
+    margin: 0 0 10px 0;
+    color: #333;
+  }
+
+  .item-description {
+    color: #666;
+    font-size: 0.9em;
+    margin: 5px 0;
+  }
+
+  .item-category {
+    color: #555;
+    font-size: 0.85em;
+    margin: 5px 0;
+  }
+
+  .item-details {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .item-details p {
+    margin: 0;
+    color: #666;
+  }
+
+  .item-price {
+    font-size: 0.95em;
+  }
+
+  .item-quantity {
+    font-weight: bold;
+  }
+
+  .item-subtotal {
+    font-size: 1.1em;
+    color: #28a745;
+  }
+
+  .item-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .btn-remove {
+    padding: 8px 16px;
+    background: #dc3545;
+    color: white;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+    transition: background 0.3s;
+    white-space: nowrap;
+  }
+
+  .btn-remove:hover {
+    background: #c82333;
+  }
+
+  .cart-summary {
+    background: #f8f9fa;
+    padding: 25px;
+    border-radius: 8px;
+    margin-bottom: 20px;
+  }
+
+  .total {
+    text-align: right;
+    margin-bottom: 20px;
+  }
+
+  .total h2 {
+    color: #28a745;
+    margin: 0;
+    font-size: 2em;
+  }
+
+  .cart-actions {
+    display: flex;
+    gap: 15px;
+    justify-content: flex-end;
+  }
+
+  .btn-clear {
+    padding: 12px 24px;
+    background: #6c757d;
+    color: white;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+    transition: background 0.3s;
+  }
+
+  .btn-clear:hover {
+    background: #5a6268;
+  }
+
+  .btn-checkout {
+    padding: 12px 24px;
+    background: #28a745;
+    color: white;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+    transition: background 0.3s;
+    font-weight: bold;
+  }
+
+  .btn-checkout:hover {
+    background: #218838;
+  }
+
+  .empty-cart {
+    text-align: center;
+    padding: 60px 20px;
+    background: #f8f9fa;
+    border-radius: 8px;
+    margin-bottom: 20px;
+  }
+
+  .empty-cart p {
+    font-size: 1.2em;
+    color: #666;
+    margin-bottom: 20px;
+  }
+
+  .btn-shop {
+    display: inline-block;
+    padding: 12px 24px;
+    background: #007bff;
+    color: white;
+    text-decoration: none;
+    border-radius: 4px;
+    transition: background 0.3s;
+  }
+
+  .btn-shop:hover {
+    background: #0056b3;
+  }
+
+  .back-link {
+    display: inline-block;
+    color: #007bff;
+    text-decoration: none;
+    font-weight: bold;
+  }
+
+  .back-link:hover {
+    text-decoration: underline;
+  }
+
+  @media (max-width: 768px) {
+    .cart-item {
+      grid-template-columns: 1fr;
+    }
+
+    .cart-actions {
+      flex-direction: column;
+    }
+  }
+</style>

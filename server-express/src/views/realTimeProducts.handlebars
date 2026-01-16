@@ -61,7 +61,7 @@
         <p class="price">$${product.price}</p>
         <p class="stock">Stock: ${product.stock} unidades</p>
         ${product.category ? `<p><strong>Categoría:</strong> ${product.category}</p>` : ''}
-        <button onclick="deleteProduct('${product.id}')">Eliminar</button>
+        <button onclick="deleteProduct('${product._id}')">Eliminar</button>
       </div>
     `).join('');
   });
